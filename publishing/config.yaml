@@ -1,0 +1,29 @@
+# Solana dApp Store Publishing Manifest (Ready for `npx solana-mobile release`)
+publisher:
+  name: xingod
+  website: https://github.com/91xingod/tapguard-seeker
+  email: 91xingod@users.noreply.github.com
+app:
+  name: TapGuard
+  android_package: com.xingod.tapguard
+  urls:
+    license_url: https://github.com/91xingod/tapguard-seeker/blob/main/LICENSE
+    copyright_url: https://github.com/91xingod/tapguard-seeker/blob/main/LICENSE
+    privacy_policy_url: https://github.com/91xingod/tapguard-seeker#privacy--security
+    website: https://github.com/91xingod/tapguard-seeker
+  media:
+    - purpose: icon
+      uri: ../assets/images/icon.png
+release:
+  catalog:
+    en-US:
+      name: TapGuard — Solana Pay & Token Shield
+      short_description: Scan Solana Pay QRs & long-tail tokens with live CoinGecko risk checks before signing via MWA.
+      long_description: >
+        TapGuard is a native Android app built for Solana Seeker. Point your camera at any Solana Pay QR code
+        or SPL token mint to run a live 5-factor CoinGecko liquidity & microstructure audit with haptic safety
+        feedback before signing or paying through Mobile Wallet Adapter (MWA).
+      new_in_version: Initial release for Long Tail Seeker Mobile Apps Hackathon.
+      saga_features: >
+        Native Android QR camera scanning, haptic risk alerts, Solana Mobile Wallet Adapter (MWA) connect/sign/pay,
+        SIWS Seeker Genesis Token verification architecture, and live CoinGecko Solana DEX radar.

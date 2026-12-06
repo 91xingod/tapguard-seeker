@@ -1,0 +1,83 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Expo Prebuild (Android)
+        run: npx expo prebuild --platform android --clean --non-interactive
+
+      - name: Configure universal ABI & signed release APK
+        run: |
+          # Ensure debug keystore exists and release build uses it for direct APK sideloading
+          if [ ! -f android/app/debug.keystore ]; then
+            keytool -genkey -v -keystore android/app/debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=TapGuard,OU=SolanaMobile,O=TapGuard,L=SG,S=SG,C=SG"
+          fi
+          # Ensure both arm64-v8a (Seeker/phones) and x86_64 (emulators) are included
+          if grep -q "reactNativeArchitectures=" android/gradle.properties; then
+            sed -i 's/reactNativeArchitectures=.*/reactNativeArchitectures=arm64-v8a,x86_64/' android/gradle.properties
+          else
+            echo "reactNativeArchitectures=arm64-v8a,x86_64" >> android/gradle.properties
+          fi
+
+      - name: Build Release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Copy & verify APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/tapguard-seeker-v1.0.0.apk
+          ls -lh dist/tapguard-seeker-v1.0.0.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tapguard-seeker-apk
+          path: dist/tapguard-seeker-v1.0.0.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/tapguard-seeker-v1.0.0.apk
+          generate_release_notes: true
