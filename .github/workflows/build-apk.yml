@@ -43,8 +43,10 @@ jobs:
       - name: Expo Prebuild (Android)
         run: npx expo prebuild --platform android --clean --non-interactive
 
-      - name: Configure universal ABI & signed release APK
+      - name: Configure universal ABI, AGP 9 proguard fix & signed release APK
         run: |
+          # Patch legacy RN libraries (e.g. react-native-snackbar) for AGP 9.0 proguard removal
+          grep -rl "proguard-android.txt" node_modules/*/android/build.gradle 2>/dev/null | xargs -r sed -i "s/proguard-android\.txt/proguard-android-optimize.txt/g"
           # Ensure debug keystore exists and release build uses it for direct APK sideloading
           if [ ! -f android/app/debug.keystore ]; then
             keytool -genkey -v -keystore android/app/debug.keystore \
