@@ -3,8 +3,16 @@
 Built for **Long Tail: Seeker Mobile Apps with CoinGecko Data** (CoinGecko API × Solana Mobile).
 
 - **Installable Android APK**: [Download tapguard-seeker-v1.0.0.apk (GitHub Release)](https://github.com/91xingod/tapguard-seeker/releases/tag/v1.0.0)
-- **Demo Video (< 3 min)**: *(Link added after MuMu + Fake Wallet recording)*
+- **Demo Video (< 3 min)**: [Download tapguard-demo.mp4 (GitHub Release)](https://github.com/91xingod/tapguard-seeker/releases/tag/v1.0.0)
 - **Source Code**: https://github.com/91xingod/tapguard-seeker
+
+---
+
+## 📸 Live Android Screenshots (Tested on Android 15 + Solana Mobile Fake Wallet)
+
+| Shield Audit + MWA Signed Receipt | Long-Tail Solana DEX Radar | Pocket Price Alerts | Solana MWA Wallet & SIWS |
+| :---: | :---: | :---: | :---: |
+| ![Shield Signed](docs/screenshots/01-shield-mwa-signed.png) | ![Radar](docs/screenshots/02-long-tail-radar.png) | ![Alerts](docs/screenshots/03-pocket-alerts.png) | ![Wallet](docs/screenshots/04-wallet-siws.png) |
 
 **TapGuard** is a native Android app (Expo + React Native) built specifically for **Solana Seeker** that solves a phone-first problem: before you approve a **Solana Pay QR code** or buy a **long-tail SPL token** on mobile, TapGuard scans the QR with your phone camera, runs a live **5-factor CoinGecko DEX liquidity & microstructure audit**, gives instant **tactile haptic feedback** (Safe / Caution / Danger), and lets you **sign a Shield Attestation or execute the Solana Pay transfer via Mobile Wallet Adapter (MWA)**.
 
