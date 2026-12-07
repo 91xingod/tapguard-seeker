@@ -152,8 +152,10 @@ export default function ShieldScreen() {
       ].join('\n')
 
       const sig = await signMessages(new TextEncoder().encode(msg))
-      const sigStr = Buffer.from(sig).toString('base64')
-      setLastSignature(sigStr)
+      // MWA signMessages returns signed_payload = messageBytes || 64-byte Ed25519 signature
+      const ed25519Bytes = sig.length > 64 ? sig.slice(sig.length - 64) : sig
+      const sigHex = Buffer.from(ed25519Bytes).toString('hex')
+      setLastSignature(sigHex)
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       Snackbar.show({
         text: `Signed Shield receipt with ${ellipsify(account.publicKey.toString(), 6)}`,
@@ -170,6 +172,15 @@ export default function ShieldScreen() {
     if (!account || !parsed?.recipient || !parsed.amount || isSending) return
     setIsSending(true)
     try {
+      const balanceLamports = await connection.getBalance(account.publicKey)
+      const neededLamports = Math.ceil(parsed.amount * 1_000_000_000) + 5000
+      if (balanceLamports < neededLamports) {
+        Snackbar.show({
+          text: `Insufficient ${selectedCluster.name} SOL (${(balanceLamports / 1e9).toFixed(4)} SOL). Use Wallet → Airdrop first, or test gasless Sign Shield Attestation.`,
+          duration: Snackbar.LENGTH_LONG,
+        })
+        return
+      }
       const destination = new PublicKey(parsed.recipient)
       const { transaction, latestBlockhash, minContextSlot } = await createTransaction({
         address: account.publicKey,

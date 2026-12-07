@@ -137,8 +137,8 @@ export default function AccountScreen() {
                 {siwsVerified ? '✓ SIWS Wallet Ownership Proven' : 'Prove Wallet Ownership (SIWS)'}
               </Text>
               <Text style={styles.seekerDesc}>
-                Uses Sign-In With Solana (SIWS) via MWA. In production, the server-side proxy (`proxy/worker.js`) issues
-                a single-use nonce and verifies Token-2022 Seeker Genesis Token (SGT) ownership on mainnet.
+                Uses Sign-In With Solana (SIWS) via MWA. When connected to our server-side proxy (proxy/worker.js),
+                it issues a single-use nonce and verifies Token-2022 Seeker Genesis Token (SGT) ownership on mainnet.
               </Text>
               <Pressable onPress={() => void handleSiwsVerify()} style={styles.secondaryBtn}>
                 <Text style={styles.secondaryBtnText}>

@@ -32,7 +32,6 @@ export default function RootLayout() {
         <AppSplashController />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#090C12' } }}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="sign-in" />
           <Stack.Screen name="+not-found" />
         </Stack>
         <StatusBar style="light" />

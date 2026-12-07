@@ -51,8 +51,6 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => <UiIconSymbol size={24} name="wallet.pass.fill" color={color as string} />,
         }}
       />
-      <Tabs.Screen name="settings" options={{ href: null }} />
-      <Tabs.Screen name="demo" options={{ href: null }} />
     </Tabs>
   )
 }

@@ -187,9 +187,11 @@ export function computeShieldVerdict(metrics: {
   } else if (fdvRatio > 50) {
     fdvPts = 12
   }
+  const fdvRatioLabel =
+    fdvRatio <= 0 ? 'N/A' : fdvRatio < 10 ? `${fdvRatio.toFixed(2)}x` : `${Math.round(fdvRatio)}x`
   factors.push({
     label: 'FDV / Liquidity',
-    value: fdvRatio > 0 ? `${fdvRatio.toFixed(0)}x` : 'N/A',
+    value: fdvRatioLabel,
     score: Math.round((fdvPts / 15) * 20),
     status: fdvPts >= 12 ? 'good' : fdvPts >= 8 ? 'warn' : 'bad',
   })
@@ -376,11 +378,24 @@ export async function fetchTokenShieldReport(mintInput: string): Promise<TokenSh
     throw new Error('Token not indexed on Solana DEXs yet')
   }
 
-  const topPools = (tokenRes.included ?? []).filter((x) => Boolean(x?.attributes)).slice(0, 5).map(mapRawPool)
+  const rawPools = (tokenRes.included ?? []).filter((x) => Boolean(x?.attributes)).map(mapRawPool)
+  // Filter obvious spoofed single-tick CLMM pools (e.g. >$250M fake TVL with <0.5% turnover)
+  const genuinePools = rawPools.filter(
+    (p) => !(p.reserveUsd > 250_000_000 && p.volume24hUsd < p.reserveUsd * 0.005),
+  )
+  const rankedPools = (genuinePools.length > 0 ? genuinePools : rawPools)
+    .sort((a, b) => b.volume24hUsd - a.volume24hUsd)
+    .slice(0, 5)
+  const topPools = rankedPools
   const primaryPool = topPools[0]
 
   const priceUsd = toNum(attr.price_usd) || primaryPool?.priceUsd || 0
-  const totalReserveUsd = toNum(attr.total_reserve_in_usd) || primaryPool?.reserveUsd || 0
+  const rawTokenReserve = toNum(attr.total_reserve_in_usd)
+  const sumGenuineReserve = topPools.reduce((sum, p) => sum + p.reserveUsd, 0)
+  const totalReserveUsd =
+    rawTokenReserve > 1_000_000_000 && sumGenuineReserve > 0
+      ? sumGenuineReserve
+      : rawTokenReserve || primaryPool?.reserveUsd || 0
   const volume24hUsd = toNum(attr.volume_usd?.h24) || primaryPool?.volume24hUsd || 0
   const fdvUsd = toNum(attr.fdv_usd) || primaryPool?.fdvUsd || 0
   const priceChange24h = primaryPool?.priceChange24h ?? 0

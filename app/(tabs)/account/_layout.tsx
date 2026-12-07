@@ -1,13 +1,19 @@
-import { WalletUiDropdown } from '@/components/solana/wallet-ui-dropdown'
 import { Stack } from 'expo-router'
 
 export default function Layout() {
   return (
-    <Stack screenOptions={{ headerTitle: 'Account', headerRight: () => <WalletUiDropdown /> }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="airdrop" options={{ headerTitle: 'Airdrop', headerRight: () => null }} />
-      <Stack.Screen name="send" options={{ headerTitle: 'Send', headerRight: () => null }} />
-      <Stack.Screen name="receive" options={{ headerTitle: 'Receive', headerRight: () => null }} />
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: '#0D111A' },
+        headerTintColor: '#F8FAFC',
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: '#090C12' },
+      }}
+    >
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="airdrop" options={{ headerTitle: 'Devnet Airdrop' }} />
+      <Stack.Screen name="send" options={{ headerTitle: 'Send SOL' }} />
+      <Stack.Screen name="receive" options={{ headerTitle: 'Receive (Solana Pay QR)' }} />
     </Stack>
   )
 }

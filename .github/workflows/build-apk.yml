@@ -37,8 +37,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: TypeScript check
-        run: npx tsc --noEmit
+      - name: TypeScript & unit test checks
+        run: |
+          npx tsc --noEmit
+          npm run test:unit
 
       - name: Expo Prebuild (Android)
         run: npx expo prebuild --platform android --clean --non-interactive
