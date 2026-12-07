@@ -3,7 +3,7 @@
 Built for **Long Tail: Seeker Mobile Apps with CoinGecko Data** (CoinGecko API × Solana Mobile).
 
 - **Installable Android APK**: [Download tapguard-seeker-v1.0.0.apk (GitHub Release)](https://github.com/91xingod/tapguard-seeker/releases/tag/v1.0.0)
-- **Demo Video (< 3 min)**: [Download tapguard-demo.mp4 (GitHub Release)](https://github.com/91xingod/tapguard-seeker/releases/tag/v1.0.0)
+- **Demo Video (< 3 min)**: https://youtu.be/gdNOExQo1Fs *(Android 15 + Solana Mobile Fake Wallet MWA walkthrough)*
 - **Source Code**: https://github.com/91xingod/tapguard-seeker
 
 ---
