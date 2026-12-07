@@ -214,17 +214,65 @@ export function computeShieldVerdict(metrics: {
   return { score, grade, level, summary, warnings, factors }
 }
 
-async function fetchJson<T>(path: string): Promise<T> {
+const responseCache = new Map<string, { ts: number; data: unknown }>()
+const inFlight = new Map<string, Promise<unknown>>()
+const CACHE_TTL_MS = 120_000
+
+async function sleep(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function fetchJson<T>(path: string, skipCache = false): Promise<T> {
   const url = `${getCoinGeckoBaseUrl()}${path}`
-  const res = await fetch(url, {
-    headers: {
-      Accept: 'application/json',
-    },
-  })
-  if (!res.ok) {
-    throw new Error(`CoinGecko API returned HTTP ${res.status}`)
+  const now = Date.now()
+
+  if (!skipCache) {
+    const cached = responseCache.get(url)
+    if (cached && now - cached.ts < CACHE_TTL_MS) {
+      return cached.data as T
+    }
   }
-  return (await res.json()) as T
+
+  const pending = inFlight.get(url)
+  if (pending) {
+    return (await pending) as T
+  }
+
+  const reqPromise = (async () => {
+    let lastStatus = 0
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const res = await fetch(url, {
+        headers: {
+          Accept: 'application/json',
+        },
+      })
+      if (res.ok) {
+        const json = (await res.json()) as T
+        responseCache.set(url, { ts: Date.now(), data: json })
+        return json
+      }
+      lastStatus = res.status
+      if (res.status === 429 && attempt < 2) {
+        await sleep(1500 * (attempt + 1))
+        continue
+      }
+      break
+    }
+
+    // If rate-limited on refresh, fall back to stale cache if available
+    const stale = responseCache.get(url)
+    if (stale) {
+      return stale.data as T
+    }
+    throw new Error(`CoinGecko API returned HTTP ${lastStatus}`)
+  })()
+
+  inFlight.set(url, reqPromise)
+  try {
+    return (await reqPromise) as T
+  } finally {
+    inFlight.delete(url)
+  }
 }
 
 interface RawPoolItem {
@@ -307,32 +355,28 @@ export async function searchSolanaPools(query: string): Promise<SolanaPoolSummar
 
 export async function fetchTokenShieldReport(mintInput: string): Promise<TokenShieldReport> {
   const mint = mintInput.trim() || WRAPPED_SOL_MINT
-  const [tokenRes, poolsRes] = await Promise.all([
-    fetchJson<{
-      data?: {
-        attributes?: {
-          address?: string
-          name?: string
-          symbol?: string
-          image_url?: string
-          price_usd?: string
-          fdv_usd?: string
-          total_reserve_in_usd?: string
-          volume_usd?: { h24?: string }
-        }
+  const tokenRes = await fetchJson<{
+    data?: {
+      attributes?: {
+        address?: string
+        name?: string
+        symbol?: string
+        image_url?: string
+        price_usd?: string
+        fdv_usd?: string
+        total_reserve_in_usd?: string
+        volume_usd?: { h24?: string }
       }
-    }>(`/networks/solana/tokens/${encodeURIComponent(mint)}`),
-    fetchJson<{ data?: RawPoolItem[] }>(
-      `/networks/solana/tokens/${encodeURIComponent(mint)}/pools?page=1`,
-    ).catch(() => ({ data: [] as RawPoolItem[] })),
-  ])
+    }
+    included?: RawPoolItem[]
+  }>(`/networks/solana/tokens/${encodeURIComponent(mint)}?include=top_pools`)
 
   const attr = tokenRes.data?.attributes
   if (!attr) {
     throw new Error('Token not indexed on Solana DEXs yet')
   }
 
-  const topPools = (poolsRes.data ?? []).slice(0, 5).map(mapRawPool)
+  const topPools = (tokenRes.included ?? []).filter((x) => Boolean(x?.attributes)).slice(0, 5).map(mapRawPool)
   const primaryPool = topPools[0]
 
   const priceUsd = toNum(attr.price_usd) || primaryPool?.priceUsd || 0
@@ -370,15 +414,28 @@ export async function fetchTokenShieldReport(mintInput: string): Promise<TokenSh
   }
 }
 
-export async function fetchSolPriceUsd(): Promise<number> {
+export async function fetchBatchTokenPricesUsd(mints: string[]): Promise<Record<string, number>> {
+  const unique = Array.from(new Set(mints.map((m) => m.trim()).filter(Boolean)))
+  if (unique.length === 0) return {}
   try {
     const res = await fetchJson<{
       data?: { attributes?: { token_prices?: Record<string, string> } }
-    }>(`/simple/networks/solana/token_price/${WRAPPED_SOL_MINT}`)
-    return toNum(res.data?.attributes?.token_prices?.[WRAPPED_SOL_MINT])
+    }>(`/simple/networks/solana/token_price/${unique.map(encodeURIComponent).join(',')}`)
+    const raw = res.data?.attributes?.token_prices ?? {}
+    const out: Record<string, number> = {}
+    for (const mint of unique) {
+      const val = toNum(raw[mint])
+      if (val > 0) out[mint] = val
+    }
+    return out
   } catch {
-    return 0
+    return {}
   }
+}
+
+export async function fetchSolPriceUsd(): Promise<number> {
+  const prices = await fetchBatchTokenPricesUsd([WRAPPED_SOL_MINT])
+  return prices[WRAPPED_SOL_MINT] ?? 0
 }
 
 export function formatUsdPrice(price: number): string {

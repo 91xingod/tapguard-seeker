@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import Snackbar from 'react-native-snackbar'
 import { CoinGeckoBadge } from '@/components/tapguard/coingecko-badge'
-import { fetchTokenShieldReport, formatUsdPrice } from '@/lib/coingecko'
+import { fetchBatchTokenPricesUsd, formatUsdPrice } from '@/lib/coingecko'
 import { WatchlistItem, isAlertTriggered, loadWatchlist, saveWatchlist } from '@/lib/watchlist'
 
 export default function AlertsScreen() {
@@ -19,22 +19,15 @@ export default function AlertsScreen() {
     const list = await loadWatchlist()
     setItems(list)
 
-    const updatedPrices: Record<string, number> = {}
+    const updatedPrices = await fetchBatchTokenPricesUsd(list.map((i) => i.mint))
     const triggeredSymbols: string[] = []
 
-    await Promise.all(
-      list.map(async (item) => {
-        try {
-          const report = await fetchTokenShieldReport(item.mint)
-          updatedPrices[item.mint] = report.priceUsd
-          if (isAlertTriggered(item, report.priceUsd)) {
-            triggeredSymbols.push(`${item.symbol} @ ${formatUsdPrice(report.priceUsd)}`)
-          }
-        } catch {
-          // keep last known price if rate-limited
-        }
-      }),
-    )
+    for (const item of list) {
+      const live = updatedPrices[item.mint]
+      if (live && isAlertTriggered(item, live)) {
+        triggeredSymbols.push(`${item.symbol} @ ${formatUsdPrice(live)}`)
+      }
+    }
 
     setLivePrices(updatedPrices)
     setChecking(false)
